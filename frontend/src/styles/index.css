@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #101412;
+    color: #e8eae4;
+    overscroll-behavior: none;
+  }
+
+  * {
+    border-radius: 0px;
+  }
+}
+
+/* Preserve clean tactical scrollbars matching the Stitch export */
+.tactical-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.tactical-scroll::-webkit-scrollbar-track {
+  background: #0b0f0d;
+}
+
+.tactical-scroll::-webkit-scrollbar-thumb {
+  background: #2b352e;
+}
+
+.tactical-scroll::-webkit-scrollbar-thumb:hover {
+  background: #879b70;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums;
+}
