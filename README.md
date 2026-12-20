@@ -1,81 +1,107 @@
 # CatchMilitary — Defence Intelligence Platform
 
-Full-stack React, TypeScript, Three.js, and Node.js/Express conversion of the supplied Google Stitch interface (`stitch_catchmilitary_intelligence_platform.zip`).
+CatchMilitary is a full-stack defence intelligence and geopolitical monitoring platform designed to explore global defence developments through geospatial visualisation, country intelligence dossiers, strategic location monitoring, defence news aggregation, and historical event analysis.
 
-The codebase preserves the exact visual identity, color tokens, typography (`EB Garamond` + `IBM Plex Sans`), sharp `0px` border-radius geometry from `DESIGN.md`, and interactive scope of the supplied Explore World command screen without adding out-of-scope modules, authentication, or unnecessary databases.
+The platform combines an interactive 3D globe with a structured intelligence API, PostgreSQL-backed data, and an editorial workflow for reviewing and classifying defence-related news.
+
+> **Data transparency:** CatchMilitary currently combines database-backed records, RSS-sourced articles, and clearly labelled demonstration data. It is an intelligence exploration platform, not a live military surveillance system or an independently verified intelligence source.
 
 ---
 
-## 1. Project Overview
+## 1. Features
 
-- **Source of Truth**: Strictly converted from `code.html`, `screen.png`, and `DESIGN.md`.
-- **Three-Column Command Interface**:
-  - **Header & Sector Wire**: CatchMilitary branding, primary navigation, `Search (⌘K)`, DEFCON status indicator, bookmark filter toggle, analyst badge, and Sector Wire alert bar.
-  - **Geospatial Orbital Telemetry Bar**: Live updating UTC clock, dynamic focus coordinates (`LAT`/`LON`), tracked asset readout, and fullscreen toggle.
-  - **Left Sidebar (`Geo Intel Filter`)**: Live country/theatre search, Temporal Window selector (`Today`, `7 Days`, `30 Days`, `Custom Range`), Sector Surveillance filters, collapsible Theatre Commands accordions, Priority Maritime Chokepoints, and SAR Radar Mesh status.
-  - **Central 3D Globe Canvas**: Interactive Three.js 3D globe with mouse/touch drag, wheel zoom, auto-rotation, camera preset buttons (`Reset Global Orbit`, `Focus Indo-Pacific`, `Focus Europe`, `Middle East`, `Americas`), raycast 3D marker selection, clickable HUD hotspot overlays, live Bearing/FOV telemetry, layer toggle switches (`Satellite Orbits`, `EEZ Maritime Limits`, `Radar Coverage Overlays`, `Strategic Chokepoints`), and Zoom/Recenter controls.
-  - **Right Sidebar (`Country Intelligence Dossier`)**: Dynamic dossier header, flag/region emblem, Strategic Defence Metrics, Primary Defence Industrial Nodes, filterable & bookmarkable Verified Defence Wire, Active Theatre Exercises, and Dossier Brief drawer.
-  - **Bottom 24-Hour Scrubbable Telemetry Timeline**: Interactive scrubber track with draggable playhead, clickable incident markers, Audio Ticker toggle, Projection toggle (`WGS-84` / `MERCATOR`), Print/PDF export trigger, and 3-card Live Micro Event Feed.
-  - **Footer**: Editorial standards, intelligence services links, and functional Newsletter Dispatch subscription form connected to the backend API.
+### Geospatial Intelligence
+- Interactive Three.js 3D globe.
+- Country and theatre exploration.
+- Strategic maritime chokepoint monitoring.
+- Globe markers, geographic overlays, and camera presets.
+- Searchable geographic intelligence filters.
+- Satellite orbit, EEZ, radar, and chokepoint visualisation layers.
+
+### Country Intelligence Dossiers
+- Country-level defence profiles.
+- Strategic defence metrics.
+- Defence industrial infrastructure and organisations.
+- Military exercise profiles.
+- Defence dispatch feeds.
+- Demonstration-data indicators and verification labels.
+
+### Defence Newsroom
+- RSS-based defence news ingestion.
+- Article categorisation across Army, Navy, Air Force, Defence Technology, and Geopolitics.
+- Article classification statuses: automatic, review, unclassified, and rejected.
+- Publication workflow with published, pending, and unpublished states.
+- Article search and filtering by category and source.
+- Newsroom administration tools for approving, rejecting, and classifying articles.
+
+### Timeline and Strategic Monitoring
+- Historical and temporal event exploration.
+- Interactive timeline markers.
+- Sector-based event filtering.
+- Strategic location records and verification statuses.
+- Globe and timeline integration.
+
+### Backend and API
+- REST API built with Express and TypeScript.
+- PostgreSQL integration using Neon.
+- RSS article ingestion infrastructure.
+- Structured API responses with timestamps and demonstration-data metadata.
+- Environment-based configuration.
+- CORS and security middleware.
 
 ---
 
 ## 2. Technology Stack
 
-| Layer | Technology |
-| :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite 6, Tailwind CSS 3, Three.js, Lucide React |
-| **Backend** | Node.js (18+), Express 4, TypeScript, CORS, Helmet, dotenv |
-| **Shared** | Shared TypeScript domain interfaces (`shared/types/intelligence.ts`) |
-| **Database** | None required — all interface views are served from structured demonstration data and an in-memory newsletter dispatch store |
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, TypeScript, Vite 6 |
+| Styling | Tailwind CSS 3 |
+| Geospatial visualisation | Three.js |
+| Icons | Lucide React |
+| Backend | Node.js, Express 4, TypeScript |
+| Database | PostgreSQL (Neon) |
+| News ingestion | RSS Parser |
+| Shared types | TypeScript domain interfaces |
+| Development | npm, tsx, TypeScript |
 
 ---
 
-## 3. Folder Structure
+## 3. Project Structure
 
 ```text
-catchmilitary/
+CatchMilitary/
 ├── backend/
 │   ├── src/
-│   │   ├── config/env.ts
+│   │   ├── config/
 │   │   ├── controllers/
+│   │   ├── ingestion/
 │   │   ├── middleware/
-│   │   ├── models/demoData.ts
+│   │   ├── models/
 │   │   ├── routes/
+│   │   ├── scripts/
 │   │   ├── services/
-│   │   ├── types/index.ts
-│   │   ├── utils/apiResponse.ts
+│   │   ├── types/
+│   │   ├── utils/
 │   │   ├── app.ts
 │   │   └── server.ts
 │   ├── .env.example
-│   ├── package.json
-│   └── tsconfig.json
+│   └── package.json
 ├── frontend/
-│   ├── public/assets/catchmilitary-emblem.svg
+│   ├── public/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── country/
-│   │   │   ├── filters/
-│   │   │   ├── globe/
-│   │   │   ├── layout/
-│   │   │   ├── timeline/
-│   │   │   └── ui/
 │   │   ├── hooks/
 │   │   ├── services/
-│   │   ├── styles/index.css
-│   │   ├── types/index.ts
+│   │   ├── styles/
+│   │   ├── types/
 │   │   ├── App.tsx
 │   │   └── main.tsx
 │   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   ├── postcss.config.js
-│   ├── tailwind.config.ts
-│   ├── tsconfig.json
-│   ├── tsconfig.node.json
-│   └── vite.config.ts
+│   └── package.json
 ├── shared/
-│   └── types/intelligence.ts
+│   └── types/
+│       └── intelligence.ts
 ├── docs/
 │   ├── API_DOCUMENTATION.md
 │   └── PROJECT_STRUCTURE.md
@@ -85,115 +111,198 @@ catchmilitary/
 └── README.md
 ```
 
-See `docs/PROJECT_STRUCTURE.md` for file-by-file responsibilities.
-
 ---
 
 ## 4. Prerequisites
 
-- **Node.js** `>= 18.0.0` (Node 20 LTS recommended)
-- **npm** `>= 9.0.0`
+- Node.js 18 or later (Node.js 20 LTS recommended).
+- npm 9 or later.
+- A PostgreSQL database (Neon is used for the hosted database).
 
 ---
 
 ## 5. Installation
 
-From the `catchmilitary/` root directory:
+Clone the repository:
+
+```bash
+git clone https://github.com/massivebids/CatchMilitary.git
+cd CatchMilitary
+```
+
+Install dependencies:
 
 ```bash
 npm install
 npm run install:all
 ```
 
-This installs root tooling (`concurrently`), backend dependencies, and frontend dependencies, and generates `package-lock.json` files locally.
-
 ---
 
-## 6. Environment Variable Setup
+## 6. Environment Configuration
 
-Copy the example environment files before starting the servers:
+Create local environment files using the supplied examples.
+
+**Backend**
 
 ```bash
 cp backend/.env.example backend/.env
+```
+
+**Frontend**
+
+```bash
 cp frontend/.env.example frontend/.env
 ```
 
-Default values:
-- `backend/.env`: `PORT=4000`, `NODE_ENV=development`, `CORS_ORIGIN=http://localhost:5173`
-- `frontend/.env`: `VITE_API_BASE_URL=http://localhost:4000/api` (Vite also proxies `/api` to `http://localhost:4000` in development)
+Configure the backend environment with your PostgreSQL connection details and application settings.
+
+Typical configuration includes:
+
+- `DATABASE_URL` — PostgreSQL connection string.
+- `PORT` — backend server port.
+- `NODE_ENV` — application environment.
+- `CORS_ORIGIN` — permitted frontend origin.
+
+Frontend configuration:
+
+- `VITE_API_BASE_URL` — backend API base URL.
+
+Refer to the `.env.example` files for the exact variable names and defaults.
+
+**Security:** Never commit `.env` files, database passwords, API keys, or other credentials.
 
 ---
 
-## 7. Running the Application
+## 7. Running Locally
 
-### Start Backend Only
+### Start Backend
+
 ```bash
 npm run dev:backend
 ```
-API runs at `http://localhost:4000/api` (health check: `http://localhost:4000/api/health`).
 
-### Start Frontend Only
+### Start Frontend
+
+Open another terminal:
+
 ```bash
 npm run dev:frontend
 ```
-Frontend runs at `http://localhost:5173`.
 
-### Run Frontend & Backend Together
+### Start Both Services Together
+
 ```bash
 npm run dev
 ```
 
+Default development addresses:
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:4000 |
+| API health check | http://localhost:4000/api/health |
+
 ---
 
-## 8. Type Checking & Production Build
+## 8. Type Checking and Production Build
+
+Run the project-wide TypeScript checks:
 
 ```bash
-# Type-check both backend and frontend
 npm run typecheck
+```
 
-# Build both backend (dist/) and frontend (dist/)
+Build the project:
+
+```bash
 npm run build
+```
 
-# Start compiled backend
+Start the compiled backend:
+
+```bash
 npm run start:backend
 ```
 
 ---
 
-## 9. API Endpoints
+## 9. API Documentation
 
-Full request/response schemas are documented in `docs/API_DOCUMENTATION.md`.
+The backend exposes REST endpoints for health monitoring, geospatial data, country intelligence, news articles, and editorial administration.
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Service health check and uptime |
-| `GET` | `/api/telemetry` | Demonstration orbital telemetry, asset counts, SAR status, breaking alerts |
-| `GET` | `/api/globe/locations` | 3D globe markers, HUD hotspots, chokepoints, and camera presets |
-| `GET` | `/api/countries` | Search and filter countries/theatres (`?q=&theatre=&sector=&window=`) |
-| `GET` | `/api/countries/:id` | Full intelligence dossier & filtered dispatches (`?sector=&window=`) |
-| `GET` | `/api/timeline` | 24-hour timeline markers and micro event feed (`?position=&sector=&window=`) |
-| `POST` | `/api/newsletter/subscribe` | Validate and record email in the demonstration in-memory dispatch list |
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | API health check |
+| GET | `/api/telemetry` | Demonstration telemetry overview |
+| GET | `/api/globe/locations` | Globe markers and geographic data |
+| GET | `/api/countries` | Country and theatre search |
+| GET | `/api/countries/:id` | Country intelligence dossier |
+| GET | `/api/strategic-locations` | Strategic location records |
+| GET | `/api/timeline` | Timeline events and markers |
+| GET | `/api/articles` | Paginated article feed |
+| GET | `/api/articles/:id` | Article details |
+| GET | `/api/articles/categories` | Article categories |
+| GET | `/api/articles/sources` | Article sources |
+| PATCH | `/api/articles/:id/approve` | Approve an article |
+| PATCH | `/api/articles/:id/reject` | Reject an article |
+| PATCH | `/api/articles/:id/classify` | Classify an article |
+| POST | `/api/newsletter/subscribe` | Demonstration newsletter subscription |
+
+For complete request parameters, validation rules, and response schemas, refer to:
+
+`docs/API_DOCUMENTATION.md`
 
 ---
 
-## 10. Known Limitations & Honest Notes
+## 10. Data Sources and Transparency
 
-1. **Demonstration Data Only**: All defence budgets, personnel figures, DEFCON statuses, tracked asset counts (`4,129`), SAR radar uptime (`99.4%`), and dispatches are static demonstration values derived from the supplied Stitch prototype. No external live OSINT or military API is connected.
-2. **Procedural 3D Globe Dot Matrix**: Preserving the original Stitch Three.js implementation, the 4,800 surface dots on the 3D globe are procedurally distributed for visual aesthetics and do **not** represent geographically accurate continent polygons or sovereign borders.
-3. **Single-Screen Stitch Scope**: Only the `Explore World` command screen was included in the uploaded Stitch ZIP. Clicking top navigation tabs (`Home`, `Latest News`, `Country Intel`, `Newsroom Admin`) stays within this command screen and displays a clear inline notice rather than fabricating unrequested pages.
-4. **Offline Sandbox Build Note**: This archive was generated in an offline sandbox where outbound internet and `npm install` are disabled. Static verification (JSON validation, relative import resolution across all 47 TS/TSX files, zero `any`, asset existence, and frontend-to-backend route parity) passed with 0 errors. Run `npm install && npm run install:all && npm run typecheck && npm run build` locally to generate lockfiles and execute the live TypeScript compiler and dev servers.
-5. **In-Memory Newsletter Store**: `POST /api/newsletter/subscribe` stores submitted emails in server memory for demonstration purposes and resets on server restart.
+CatchMilitary distinguishes between database-backed information, RSS-sourced articles, and demonstration content.
+
+- **RSS articles:** Aggregated from configured news feeds. RSS ingestion does not independently verify the accuracy of an article.
+- **Article classification:** Automated classification is an organisational aid and should not be treated as factual verification.
+- **Country dossiers:** Some records and metrics are demonstration data.
+- **Industrial nodes and military exercises:** Currently include demonstration records.
+- **Strategic locations:** Records currently carry unverified status.
+- **Telemetry:** Certain orbital, radar, asset, and readiness-style figures are static demonstration values.
+- **Timeline:** Some markers and events are demonstration records.
+- **Newsletter:** The current subscription workflow uses an in-memory demonstration store.
+
+API responses expose a `meta.demoData` flag to identify whether the response represents demonstration data. This flag is separate from article classification and editorial publication status.
 
 ---
 
-## 11. Pushing to GitHub
+## 11. Current Limitations
 
-```bash
-cd catchmilitary
-git init
-git add .
-git commit -m "Initial full-stack conversion of CatchMilitary Stitch interface"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
-```
+- The platform does not connect to classified military systems.
+- No live military asset tracking or independently verified operational intelligence is provided.
+- RSS ingestion depends on configured public feeds and their availability.
+- Automated article classification can produce incorrect or uncertain results.
+- Some country profiles, metrics, exercises, timeline events, and telemetry values remain demonstration content.
+- Newsletter subscriptions are not yet persisted in the database.
+- Production deployment and automated scheduled ingestion require additional configuration.
+
+---
+
+## 12. Development Status
+
+CatchMilitary is under active development.
+
+The current implementation includes:
+
+- React-based intelligence interface.
+- Interactive Three.js globe.
+- Express and TypeScript REST API.
+- Neon PostgreSQL integration.
+- RSS article ingestion infrastructure.
+- Article classification and newsroom administration workflows.
+- Database-backed country intelligence services.
+- Strategic location and timeline services.
+- Demonstration-data transparency indicators.
+
+---
+
+## 13. License
+
+No license has currently been specified. All rights reserved unless a license is added to this repository.
