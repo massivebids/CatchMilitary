@@ -120,7 +120,7 @@ export function CountryInformation({
       <div className="flex flex-col gap-space-xs">
         <div className="flex items-center justify-between">
           <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">
-            VERIFIED DEFENCE WIRE
+           DEMONSTRATION DEFENCE WIRE
           </span>
           <span className="font-label-sm text-[10px] text-secondary">
             {showBookmarksOnly ? 'BOOKMARKED' : 'HOT DISPATCHES'}
@@ -152,7 +152,7 @@ export function CountryInformation({
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="font-label-sm text-[10px] text-outline tabular-nums-strict">
-                        {item.timeAgo}
+                        DEMO · {item.timeAgo}
                       </span>
                       <button
                         type="button"
@@ -206,7 +206,7 @@ export function CountryInformation({
       {/* Active Theatre Exercises */}
       <div className="bg-surface-container border border-tactical-border/70 p-space-xs flex flex-col gap-space-xs">
         <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">
-          ACTIVE THEATRE EXERCISES
+          EXERCISE PROFILES
         </span>
         <div className="space-y-1 font-body-sm text-body-sm text-on-surface-variant">
           {dossier.exercises.map((exercise) => (
@@ -219,7 +219,7 @@ export function CountryInformation({
                   exercise.highlighted ? 'text-secondary' : 'text-outline'
                 }`}
               >
-                {exercise.status}
+                DEMO · {exercise.status}
               </span>
             </div>
           ))}

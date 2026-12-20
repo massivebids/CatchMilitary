@@ -200,7 +200,7 @@ export async function getCountryDossier(
     tags: row.tags,
     accent: row.accent,
     summary: row.summary,
-    isDemoData: true,
+    isDemoData: Boolean(row.is_demo_data),
   }));
 
   const exercises: TheatreExercise[] = exercisesResult.rows.map((row) => ({
@@ -233,6 +233,6 @@ export async function getCountryDossier(
     exercises,
     dossierTabCount: entity.dossier_tab_count,
     overviewNotes: entity.overview_notes,
-    isDemoData: true,
+    isDemoData: Boolean(entity.is_demo_data),
   };
 }

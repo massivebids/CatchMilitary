@@ -57,7 +57,7 @@ export interface DefenceDispatch {
   tags: string[];
   accent: 'primary' | 'secondary';
   summary: string;
-  isDemoData: true;
+  isDemoData: boolean;
 }
 
 export interface TheatreExercise {
@@ -93,7 +93,7 @@ export interface CountryDossier {
   exercises: TheatreExercise[];
   dossierTabCount: number;
   overviewNotes: string;
-  isDemoData: true;
+  isDemoData: boolean;
 }
 
 export interface CountrySummary {
@@ -229,7 +229,7 @@ export interface ApiSuccessResponse<T> {
   data: T;
   meta: {
     timestamp: string;
-    demoData: true;
+    demoData: boolean;
     note?: string;
   };
 }

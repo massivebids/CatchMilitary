@@ -67,7 +67,9 @@ export async function handleListArticles(
     sendSuccess(
       res,
       articles,
-      'Articles retrieved from the database.'
+      'Articles retrieved from the database.',
+      200,
+      false
     );
   } catch (error) {
     next(error);
@@ -109,7 +111,9 @@ export async function handleGetArticle(
     sendSuccess(
       res,
       article,
-      'Article retrieved from the database.'
+      'Article retrieved from the database.',
+      200,
+      false
     );
   } catch (error) {
     next(error);
@@ -148,7 +152,7 @@ export async function handleApproveArticle(
       return;
     }
 
-    sendSuccess(res, article, 'Article approved successfully.');
+    sendSuccess(res, article, 'Article approved successfully.', 200, false);
   } catch (error) {
     next(error);
   }
@@ -186,7 +190,7 @@ export async function handleRejectArticle(
       return;
     }
 
-    sendSuccess(res, article, 'Article rejected successfully.');
+    sendSuccess(res, article, 'Article rejected successfully.', 200, false);
   } catch (error) {
     next(error);
   }
@@ -239,7 +243,9 @@ export async function handleClassifyArticle(
     sendSuccess(
       res,
       article,
-      'Article classified successfully.'
+      'Article classified successfully.',
+      200,
+      false
     );
   } catch (error) {
     next(error);
@@ -257,7 +263,9 @@ export async function handleListCategories(
     sendSuccess(
       res,
       categories,
-      'Article categories retrieved from the database.'
+      'Article categories retrieved from the database.',
+      200,
+      false
     );
   } catch (error) {
     next(error);
@@ -275,7 +283,9 @@ export async function handleListSources(
     sendSuccess(
       res,
       sources,
-      'Article sources retrieved from the database.'
+      'Article sources retrieved from the database.',
+      200,
+      false
     );
   } catch (error) {
     next(error);

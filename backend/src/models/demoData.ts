@@ -179,7 +179,7 @@ export const COUNTRY_DOSSIERS: CountryDossier[] = [
     formalName: 'REPUBLIC OF INDIA (BHARAT)',
     theatre: 'indo-pacific',
     tagline: '"Indo-Pacific Maritime Anchor • Quad Partner • Sovereign Nuclear Triad State"',
-    verificationBadge: 'VERIFIED RIGID',
+    verificationBadge: 'DEMO PROFILE',
     classification: 'SECURITY CLASSIFICATION: UNCLASSIFIED//OSINT',
     coordinates: { lat: 28.61, lon: 77.2, latLabel: "28°36'N", lonLabel: "77°12'E" },
     flag: {
@@ -195,7 +195,7 @@ export const COUNTRY_DOSSIERS: CountryDossier[] = [
         label: 'ANNUAL BUDGET (24-25)',
         value: '$83.6 Billion',
         sublabel: 'SIPRI Concordance',
-        verified: true,
+        verified: false,
         accent: 'primary',
       },
       {
