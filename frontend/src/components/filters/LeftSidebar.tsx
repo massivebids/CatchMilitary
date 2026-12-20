@@ -1,4 +1,5 @@
-import { RefObject } from 'react';
+
+import type { RefObject } from 'react';
 import type {
   ChokepointItem,
   CountrySummary,
@@ -16,7 +17,7 @@ interface LeftSidebarProps {
   onSearchQueryChange: (q: string) => void;
   searchResults: CountrySummary[];
   searchLoading: boolean;
-  searchInputRef: RefObject<HTMLInputElement | null>;
+  searchInputRef: RefObject<HTMLInputElement>;
   selectedCountryId: string;
   onSelectCountry: (countryId: string) => void;
   activeWindow: TemporalWindowId;
@@ -55,7 +56,8 @@ export function LeftSidebar({
   const sarUptime = telemetry?.sarRadarUptime ?? '99.4% UPTIME';
   const sarPercent = telemetry?.sarRadarPercent ?? 94;
   const sarNote =
-    telemetry?.sarRadarNote ?? 'Sentinel-2 & RISAT-2BR1 imagery passes validated within 18m.';
+    telemetry?.sarRadarNote ??
+    'Sentinel-2 & RISAT-2BR1 imagery passes validated within 18m.';
 
   return (
     <aside
@@ -98,9 +100,14 @@ export function LeftSidebar({
           <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">
             PRIORITY MARITIME CHOKEPOINTS
           </span>
+
           <div className="flex flex-wrap gap-1">
             {chokepoints.map((cp) => {
-              const isSelected = activeChokepointId === cp.id || selectedCountryId === cp.countryId && cp.id === 'cp-ior';
+              const isSelected =
+                activeChokepointId === cp.id ||
+                (selectedCountryId === cp.countryId &&
+                  cp.id === 'cp-ior');
+
               return (
                 <button
                   key={cp.id}
@@ -124,12 +131,21 @@ export function LeftSidebar({
       <div className="pt-space-sm bg-surface-container-low border border-tactical-border p-space-sm flex flex-col gap-space-xs">
         <div className="flex items-center justify-between font-label-sm text-label-sm">
           <span className="text-outline uppercase">SAR RADAR MESH</span>
-          <span className="text-secondary font-semibold tabular-nums-strict">{sarUptime}</span>
+          <span className="text-secondary font-semibold tabular-nums-strict">
+            {sarUptime}
+          </span>
         </div>
+
         <div className="w-full bg-surface-container-highest h-1 overflow-hidden">
-          <div className="bg-secondary h-full" style={{ width: `${sarPercent}%` }} />
+          <div
+            className="bg-secondary h-full"
+            style={{ width: `${sarPercent}%` }}
+          />
         </div>
-        <span className="font-label-sm text-[10px] text-outline">{sarNote} (Demo)</span>
+
+        <span className="font-label-sm text-[10px] text-outline">
+          {sarNote} (Demo)
+        </span>
       </div>
     </aside>
   );

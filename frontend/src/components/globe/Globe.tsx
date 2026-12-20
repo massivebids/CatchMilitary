@@ -1,5 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
+import { feature } from 'topojson-client';
+// @ts-ignore - JSON map data (works in Vite even without resolveJsonModule)
+import worldData from 'world-atlas/countries-110m.json';
 import type { GlobeLayersState, GlobeLocation } from '../../types';
 
 export interface GlobeHandle {
@@ -29,6 +32,127 @@ function latLngToVector3(lat: number, lon: number, radius: number): THREE.Vector
     radius * Math.cos(phi),
     radius * Math.sin(phi) * Math.sin(theta)
   );
+}
+
+// ---------------------------------------------------------------------------
+// Country shapes (loaded once, used for drawing the map and for hover lookup)
+// ---------------------------------------------------------------------------
+interface CountryShape {
+  name: string;
+  index: number;
+  bbox: [number, number, number, number]; // minLon, minLat, maxLon, maxLat
+  polygons: number[][][][];
+}
+
+let cachedShapes: CountryShape[] | null = null;
+
+function getCountryShapes(): CountryShape[] {
+  if (cachedShapes) return cachedShapes;
+  const world: any = feature(worldData as any, (worldData as any).objects.countries);
+  cachedShapes = world.features.map((f: any, index: number): CountryShape => {
+    const polygons: number[][][][] =
+      f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    let minLon = Infinity;
+    let minLat = Infinity;
+    let maxLon = -Infinity;
+    let maxLat = -Infinity;
+    polygons.forEach((poly) => {
+      poly[0].forEach(([lon, lat]) => {
+        if (lon < minLon) minLon = lon;
+        if (lon > maxLon) maxLon = lon;
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+      });
+    });
+    return {
+      name: (f.properties && f.properties.name) || 'Unknown',
+      index,
+      bbox: [minLon, minLat, maxLon, maxLat],
+      polygons,
+    };
+  }) as CountryShape[];
+  return cachedShapes as CountryShape[];
+}
+
+// Even-odd point-in-polygon test (outer ring + holes)
+function pointInPolygon(lon: number, lat: number, poly: number[][][]): boolean {
+  let inside = false;
+  for (const ring of poly) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0];
+      const yi = ring[i][1];
+      const xj = ring[j][0];
+      const yj = ring[j][1];
+      if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
+        inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
+
+function findCountryAt(lon: number, lat: number): CountryShape | null {
+  const shapes = getCountryShapes();
+  for (const shape of shapes) {
+    const [minLon, minLat, maxLon, maxLat] = shape.bbox;
+    if (lon < minLon || lon > maxLon || lat < minLat || lat > maxLat) continue;
+    for (const poly of shape.polygons) {
+      if (pointInPolygon(lon, lat, poly)) return shape;
+    }
+  }
+  return null;
+}
+
+function tracePolygons(
+  ctx: CanvasRenderingContext2D,
+  polygons: number[][][][],
+  W: number,
+  H: number
+) {
+  ctx.beginPath();
+  polygons.forEach((poly) => {
+    poly.forEach((ring) => {
+      ring.forEach(([lon, lat], i) => {
+        const x = ((lon + 180) / 360) * W;
+        const y = ((90 - lat) / 180) * H;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+    });
+  });
+}
+
+// Draws the real world map (countries + borders) onto a canvas and returns it as a texture
+function buildCountryTexture(): THREE.CanvasTexture {
+  const W = 4096;
+  const H = 2048;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Ocean
+  ctx.fillStyle = '#0a110e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Different shades so neighbouring countries are easy to tell apart
+  const palette = ['#26332b', '#2e3d33', '#34443a', '#2a3a30', '#3a4a3a', '#303b2f'];
+
+  getCountryShapes().forEach((shape) => {
+    const isIndia = shape.name === 'India';
+    tracePolygons(ctx, shape.polygons, W, H);
+    ctx.fillStyle = isIndia ? '#879b70' : palette[shape.index % palette.length];
+    ctx.fill('evenodd');
+    ctx.lineWidth = isIndia ? 3 : 1.5;
+    ctx.strokeStyle = isIndia ? '#e8eae4' : '#8a9a80';
+    ctx.stroke();
+  });
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
 }
 
 export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
@@ -115,7 +239,29 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     container.appendChild(renderer.domElement);
 
-    // Lighting — preserved from Stitch Three.js scene
+    // Hover label (small dark tag that follows the mouse)
+    const tooltip = document.createElement('div');
+    Object.assign(tooltip.style, {
+      position: 'absolute',
+      left: '0px',
+      top: '0px',
+      display: 'none',
+      pointerEvents: 'none',
+      zIndex: '20',
+      whiteSpace: 'nowrap',
+      padding: '4px 10px',
+      background: 'rgba(18, 23, 20, 0.92)',
+      border: '1px solid #879b70',
+      color: '#e8eae4',
+      fontSize: '12px',
+      fontWeight: '600',
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+      transform: 'translate(14px, -34px)',
+    } as Partial<CSSStyleDeclaration>);
+    container.appendChild(tooltip);
+
+    // Lighting
     const ambientLight = new THREE.AmbientLight(0x222a24, 1.2);
     scene.add(ambientLight);
 
@@ -130,16 +276,51 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
 
-    // Earth Base Sphere
+    // Earth Base Sphere with real country map
+    const countryTexture = buildCountryTexture();
     const globeGeo = new THREE.SphereGeometry(70, 64, 64);
     const globeMat = new THREE.MeshPhongMaterial({
-      color: 0x121714,
-      emissive: 0x070a08,
-      specular: 0x3a483f,
-      shininess: 25,
+      map: countryTexture,
+      emissive: 0x444444,
+      emissiveMap: countryTexture,
+      specular: 0x1a221d,
+      shininess: 10,
     });
     const earthMesh = new THREE.Mesh(globeGeo, globeMat);
     globeGroup.add(earthMesh);
+
+    // Highlight layer: lights up only the country under the mouse
+    const HL_W = 2048;
+    const HL_H = 1024;
+    const highlightCanvas = document.createElement('canvas');
+    highlightCanvas.width = HL_W;
+    highlightCanvas.height = HL_H;
+    const hctx = highlightCanvas.getContext('2d')!;
+    const highlightTexture = new THREE.CanvasTexture(highlightCanvas);
+    highlightTexture.colorSpace = THREE.SRGBColorSpace;
+    const highlightMat = new THREE.MeshBasicMaterial({
+      map: highlightTexture,
+      transparent: true,
+      depthWrite: false,
+    });
+    const highlightMesh = new THREE.Mesh(new THREE.SphereGeometry(70.15, 64, 64), highlightMat);
+    globeGroup.add(highlightMesh);
+
+    let highlightedShape: CountryShape | null = null;
+    const setHighlight = (shape: CountryShape | null) => {
+      if (shape === highlightedShape) return;
+      highlightedShape = shape;
+      hctx.clearRect(0, 0, HL_W, HL_H);
+      if (shape) {
+        tracePolygons(hctx, shape.polygons, HL_W, HL_H);
+        hctx.fillStyle = 'rgba(232, 234, 228, 0.28)';
+        hctx.fill('evenodd');
+        hctx.lineWidth = 2.5;
+        hctx.strokeStyle = '#e8eae4';
+        hctx.stroke();
+      }
+      highlightTexture.needsUpdate = true;
+    };
 
     // Tactical Grid Wireframe Shell
     const gridGeo = new THREE.SphereGeometry(70.5, 36, 18);
@@ -162,51 +343,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
     });
     const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
     globeGroup.add(atmoMesh);
-
-    // Procedural Dot Matrix (preserved from Stitch — stylistic demonstration points, not geographic boundaries)
-    const pointsCount = 4800;
-    const pointsGeo = new THREE.BufferGeometry();
-    const positions = new Float32Array(pointsCount * 3);
-    const colors = new Float32Array(pointsCount * 3);
-
-    for (let i = 0; i < pointsCount; i++) {
-      const u = Math.random();
-      const v = Math.random();
-      const theta = u * 2.0 * Math.PI;
-      const phi = Math.acos(2.0 * v - 1.0);
-      const r = 70.8;
-
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      positions[i * 3 + 2] = r * Math.cos(phi);
-
-      const rnd = Math.random();
-      if (rnd > 0.85) {
-        colors[i * 3] = 0.78;
-        colors[i * 3 + 1] = 0.73;
-        colors[i * 3 + 2] = 0.62;
-      } else if (rnd > 0.65) {
-        colors[i * 3] = 0.53;
-        colors[i * 3 + 1] = 0.61;
-        colors[i * 3 + 2] = 0.44;
-      } else {
-        colors[i * 3] = 0.22;
-        colors[i * 3 + 1] = 0.28;
-        colors[i * 3 + 2] = 0.24;
-      }
-    }
-
-    pointsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    pointsGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-    const pointsMat = new THREE.PointsMaterial({
-      size: 1.4,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.85,
-    });
-    const continentPoints = new THREE.Points(pointsGeo, pointsMat);
-    globeGroup.add(continentPoints);
 
     // Layer groups
     const markersGroup = new THREE.Group();
@@ -313,12 +449,78 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
     // Interaction state
     let isDragging = false;
     let dragDistance = 0;
+    let touchDistance = 0;
     let previousPos = { x: 0, y: 0 };
     let resumeTimer: number | null = null;
+    let hoverPaused = false; // true when hovering stopped the auto-rotation
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const dom = renderer.domElement;
+
+    // ----- Hover handling: only ONE name is shown at a time -----
+    const releaseHoverPause = () => {
+      if (hoverPaused) {
+        hoverPaused = false;
+        autoRotateRef.current = true;
+      }
+    };
+
+    const hideHover = (resumeRotation: boolean) => {
+      tooltip.style.display = 'none';
+      setHighlight(null);
+      if (resumeRotation) releaseHoverPause();
+      else hoverPaused = false;
+    };
+
+    const showHover = (clientX: number, clientY: number) => {
+      const rect = dom.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const earthHit = raycaster.intersectObject(earthMesh, false)[0];
+
+      // 1) Marker under the mouse (e.g. "India (Republic of India)")
+      let markerLabel: string | null = null;
+      if (markersGroup.visible) {
+        const markerHit = raycaster.intersectObjects(clickableMeshes, false)[0];
+        if (markerHit && (!earthHit || markerHit.distance < earthHit.distance + 1)) {
+          markerLabel = (markerHit.object.userData.name as string) || null;
+        }
+      }
+
+      // 2) Country under the mouse
+      let shape: CountryShape | null = null;
+      if (earthHit) {
+        const local = earthMesh.worldToLocal(earthHit.point.clone());
+        const lat = (Math.asin(local.y / 70) * 180) / Math.PI;
+        let lon = (Math.atan2(local.z, -local.x) * 180) / Math.PI - 180;
+        while (lon < -180) lon += 360;
+        while (lon > 180) lon -= 360;
+        shape = findCountryAt(lon, lat);
+      }
+
+      const label = markerLabel ?? (shape ? shape.name : null);
+      setHighlight(shape);
+
+      if (!label) {
+        tooltip.style.display = 'none';
+        releaseHoverPause();
+        return;
+      }
+
+      tooltip.textContent = label;
+      tooltip.style.left = `${clientX - rect.left}px`;
+      tooltip.style.top = `${clientY - rect.top}px`;
+      tooltip.style.display = 'block';
+
+      // Pause the spin while a name is showing
+      if (autoRotateRef.current) {
+        autoRotateRef.current = false;
+        hoverPaused = true;
+      }
+    };
 
     const scheduleAutoRotateResume = () => {
       if (resumeTimer !== null) {
@@ -332,6 +534,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
     const handleMouseDown = (e: MouseEvent) => {
       isDragging = true;
       dragDistance = 0;
+      hideHover(false);
       autoRotateRef.current = false;
       previousPos = { x: e.clientX, y: e.clientY };
     };
@@ -348,6 +551,15 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
         Math.min(1.1, targetRotationXRef.current + deltaY * 0.005)
       );
       previousPos = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleHoverMove = (e: MouseEvent) => {
+      if (isDragging) return;
+      showHover(e.clientX, e.clientY);
+    };
+
+    const handleHoverLeave = () => {
+      if (!isDragging) hideHover(true);
     };
 
     const handleMouseUp = (e: MouseEvent) => {
@@ -384,6 +596,8 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
     const handleTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 1) {
         isDragging = true;
+        touchDistance = 0;
+        hideHover(false);
         autoRotateRef.current = false;
         previousPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
       }
@@ -393,6 +607,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
       if (!isDragging || e.touches.length !== 1) return;
       const deltaX = e.touches[0].clientX - previousPos.x;
       const deltaY = e.touches[0].clientY - previousPos.y;
+      touchDistance += Math.abs(deltaX) + Math.abs(deltaY);
       targetRotationYRef.current += deltaX * 0.006;
       targetRotationXRef.current = Math.max(
         -1.1,
@@ -401,12 +616,18 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
       previousPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     };
 
-    const handleTouchEnd = () => {
+    const handleTouchEnd = (e: TouchEvent) => {
       isDragging = false;
+      // A quick tap on a phone shows the name (there is no hover on touch screens)
+      if (touchDistance < 6 && e.changedTouches.length > 0) {
+        showHover(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
       scheduleAutoRotateResume();
     };
 
     dom.addEventListener('mousedown', handleMouseDown);
+    dom.addEventListener('mousemove', handleHoverMove);
+    dom.addEventListener('mouseleave', handleHoverLeave);
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     dom.addEventListener('wheel', handleWheel, { passive: false });
@@ -475,6 +696,8 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
       if (resumeTimer !== null) window.clearTimeout(resumeTimer);
       resizeObserver.disconnect();
       dom.removeEventListener('mousedown', handleMouseDown);
+      dom.removeEventListener('mousemove', handleHoverMove);
+      dom.removeEventListener('mouseleave', handleHoverLeave);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
       dom.removeEventListener('wheel', handleWheel);
@@ -492,10 +715,15 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
           }
         }
       });
+      countryTexture.dispose();
+      highlightTexture.dispose();
 
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
+      }
+      if (tooltip.parentNode === container) {
+        container.removeChild(tooltip);
       }
     };
   }, [locations]);
@@ -503,7 +731,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(
   return (
     <div
       ref={containerRef}
-      className="w-full h-full cursor-grab active:cursor-grabbing"
+      className="relative w-full h-full cursor-grab active:cursor-grabbing"
       aria-label="Interactive 3D Tactical Earth Globe"
     />
   );

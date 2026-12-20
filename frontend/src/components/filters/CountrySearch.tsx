@@ -1,5 +1,7 @@
+
 import { Search, X } from 'lucide-react';
-import { RefObject, useState } from 'react';
+import { useState } from 'react';
+import type { RefObject } from 'react';
 import type { CountrySummary } from '../../types';
 
 interface CountrySearchProps {
@@ -9,7 +11,7 @@ interface CountrySearchProps {
   loading: boolean;
   selectedCountryId: string;
   onSelectCountry: (countryId: string) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
+  inputRef: RefObject<HTMLInputElement>;
 }
 
 export function CountrySearch({
@@ -36,6 +38,7 @@ export function CountrySearch({
 
       <div className="relative flex items-center bg-tactical-rail border border-tactical-border focus-within:border-primary-container transition-colors">
         <Search className="w-4 h-4 text-outline ml-space-sm shrink-0" aria-hidden="true" />
+
         <input
           ref={inputRef}
           type="text"
@@ -50,6 +53,7 @@ export function CountrySearch({
           aria-label="Search sovereign nation, strait, or theatre"
           className="w-full bg-transparent px-space-sm py-2 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none"
         />
+
         {query.length > 0 ? (
           <button
             type="button"
@@ -78,6 +82,7 @@ export function CountrySearch({
           ) : (
             results.map((country) => {
               const isSelected = country.id === selectedCountryId;
+
               return (
                 <button
                   key={country.id}
@@ -96,7 +101,9 @@ export function CountrySearch({
                       : 'hover:bg-surface-container text-on-surface'
                   }`}
                 >
-                  <span className="font-body-sm text-body-sm truncate">{country.name}</span>
+                  <span className="font-body-sm text-body-sm truncate">
+                    {country.name}
+                  </span>
                   <span className="font-label-sm text-[10px] text-outline uppercase shrink-0">
                     {country.code}
                   </span>

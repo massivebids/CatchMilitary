@@ -1,7 +1,11 @@
+
 import { Router } from 'express';
 import { sendSuccess } from '../utils/apiResponse';
+
+import articleRoutes from './articleRoutes';
 import countryRoutes from './countryRoutes';
 import newsletterRoutes from './newsletterRoutes';
+import strategicLocationRoutes from './strategicLocationRoutes';
 import telemetryRoutes from './telemetryRoutes';
 import timelineRoutes from './timelineRoutes';
 
@@ -16,8 +20,10 @@ router.get('/health', (_req, res) => {
   });
 });
 
+router.use('/articles', articleRoutes);
 router.use('/countries', countryRoutes);
 router.use('/timeline', timelineRoutes);
+router.use('/strategic-locations', strategicLocationRoutes);
 router.use('/newsletter', newsletterRoutes);
 router.use('/', telemetryRoutes);
 

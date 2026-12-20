@@ -1,9 +1,11 @@
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CountryPanel } from './components/country/CountryPanel';
 import { LeftSidebar } from './components/filters/LeftSidebar';
 import { CountryMarkers } from './components/globe/CountryMarkers';
 import { Globe, GlobeHandle, GlobeTelemetryReading } from './components/globe/Globe';
 import { GlobeControls, GlobePresetBar } from './components/globe/GlobeControls';
+import { ArticleWorkspace } from './components/articles/ArticleWorkspace';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
 import { StatusBar } from './components/layout/StatusBar';
@@ -53,7 +55,7 @@ export function App() {
   const [activeSector, setActiveSector] = useState<SectorId>('all');
   const [activeChokepointId, setActiveChokepointId] = useState<string | null>('cp-ior');
 
-  // Bookmarks state (pre-seeded to reflect Stitch's "12" counter or toggled dispatches)
+  // Bookmarks state
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(() => new Set(['ind-1', 'ind-2']));
   const [showBookmarksOnly, setShowBookmarksOnly] = useState<boolean>(false);
 
@@ -90,6 +92,9 @@ export function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const commandAreaRef = useRef<HTMLDivElement | null>(null);
   const { isFullscreen, toggleFullscreen } = useFullscreen();
+
+  const isArticleScreen =
+    activeNav === 'latest-news' || activeNav === 'newsroom-admin';
 
   // Keyboard shortcut Cmd/Ctrl + K to focus Geo Intel Filter search
   useEffect(() => {
@@ -268,7 +273,12 @@ export function App() {
 
   const handleSelectNav = useCallback((navId: string) => {
     setActiveNav(navId);
-    if (navId === 'explore-world') {
+
+    if (
+      navId === 'explore-world' ||
+      navId === 'latest-news' ||
+      navId === 'newsroom-admin'
+    ) {
       setNavNotice(null);
     } else if (navId === 'theatre-briefings') {
       setActiveSector('conflicts');
@@ -281,7 +291,7 @@ export function App() {
       setNavNotice('Filtered Explore World view to Defence Labs & Research.');
     } else {
       setNavNotice(
-        'Only the Explore World screen is present in the supplied Stitch design; remaining navigation links stay within this command interface.'
+        'Only the Explore World, Latest News and Newsroom Admin screens are currently implemented.'
       );
     }
   }, []);
@@ -359,166 +369,171 @@ export function App() {
             </div>
           ) : null}
 
-          <StatusBar
-            coordinates={activeCoordinates}
-            telemetry={telemetry}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={() => toggleFullscreen(commandAreaRef.current)}
-          />
-
-          {/* 3-Column Core Geospatial Command Layout */}
-          <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-0 bg-surface min-h-[760px] relative">
-            <LeftSidebar
-              searchQuery={searchQuery}
-              onSearchQueryChange={setSearchQuery}
-              searchResults={countries}
-              searchLoading={countriesLoading}
-              searchInputRef={searchInputRef}
-              selectedCountryId={selectedCountryId}
-              onSelectCountry={handleSelectCountry}
-              activeWindow={activeWindow}
-              onSelectWindow={setActiveWindow}
-              customStartDate={customStartDate}
-              customEndDate={customEndDate}
-              onCustomDateChange={(field, value) => {
-                if (field === 'start') setCustomStartDate(value);
-                else setCustomEndDate(value);
-              }}
-              activeSector={activeSector}
-              onSelectSector={setActiveSector}
-              chokepoints={globeData?.chokepoints ?? []}
-              activeChokepointId={activeChokepointId}
-              onSelectChokepoint={handleSelectChokepoint}
-              telemetry={telemetry}
+          {isArticleScreen ? (
+            <ArticleWorkspace
+              mode={activeNav === 'newsroom-admin' ? 'admin' : 'latest'}
             />
-
-            {/* CENTRAL COMMAND CANVAS (6 Cols on Desktop) */}
-            <section
-              className="xl:col-span-6 bg-surface-container-lowest relative flex flex-col items-center justify-between overflow-hidden min-h-[620px] xl:min-h-[720px] p-space-md"
-              aria-label="Central 3D Geospatial Globe Canvas"
-            >
-              <GlobePresetBar
-                presets={globeData?.presets ?? []}
-                activePreset={activePreset}
-                orbitalSyncStatus={telemetry?.orbitalSyncStatus ?? 'ORBITAL SYNC: NOMINAL'}
-                onSelectPreset={handleSelectPreset}
+          ) : (
+            <>
+              <StatusBar
+                coordinates={activeCoordinates}
+                telemetry={telemetry}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={() => toggleFullscreen(commandAreaRef.current)}
               />
 
-              {/* Main Visual Centrepiece: Interactive Three.js 3D Earth Globe */}
-              <div className="relative w-full h-[460px] sm:h-[560px] xl:h-[620px] my-auto flex items-center justify-center">
-                {/* Ambient Grid Rings */}
-                <svg
-                  className="absolute inset-0 w-full h-full pointer-events-none opacity-20"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
+              {/* 3-Column Core Geospatial Command Layout */}
+              <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-0 bg-surface min-h-[760px] relative">
+                <LeftSidebar
+                  searchQuery={searchQuery}
+                  onSearchQueryChange={setSearchQuery}
+                  searchResults={countries}
+                  searchLoading={countriesLoading}
+                  searchInputRef={searchInputRef}
+                  selectedCountryId={selectedCountryId}
+                  onSelectCountry={handleSelectCountry}
+                  activeWindow={activeWindow}
+                  onSelectWindow={setActiveWindow}
+                  customStartDate={customStartDate}
+                  customEndDate={customEndDate}
+                  onCustomDateChange={(field, value) => {
+                    if (field === 'start') setCustomStartDate(value);
+                    else setCustomEndDate(value);
+                  }}
+                  activeSector={activeSector}
+                  onSelectSector={setActiveSector}
+                  chokepoints={globeData?.chokepoints ?? []}
+                  activeChokepointId={activeChokepointId}
+                  onSelectChokepoint={handleSelectChokepoint}
+                  telemetry={telemetry}
+                />
+
+                {/* CENTRAL COMMAND CANVAS */}
+                <section
+                  className="xl:col-span-6 bg-surface-container-lowest relative flex flex-col items-center justify-between overflow-hidden min-h-[620px] xl:min-h-[720px] p-space-md"
+                  aria-label="Central 3D Geospatial Globe Canvas"
                 >
-                  <circle
-                    className="text-secondary"
-                    cx="50%"
-                    cy="50%"
-                    fill="none"
-                    r="280"
-                    stroke="currentColor"
-                    strokeDasharray="4 8"
+                  <GlobePresetBar
+                    presets={globeData?.presets ?? []}
+                    activePreset={activePreset}
+                    orbitalSyncStatus={telemetry?.orbitalSyncStatus ?? 'ORBITAL SYNC: NOMINAL'}
+                    onSelectPreset={handleSelectPreset}
                   />
-                  <circle
-                    className="text-primary"
-                    cx="50%"
-                    cy="50%"
-                    fill="none"
-                    r="340"
-                    stroke="currentColor"
-                    strokeDasharray="2 12"
-                  />
-                  <line
-                    className="text-outline"
-                    stroke="currentColor"
-                    strokeDasharray="2 6"
-                    x1="0"
-                    x2="100%"
-                    y1="50%"
-                    y2="50%"
-                  />
-                  <line
-                    className="text-outline"
-                    stroke="currentColor"
-                    strokeDasharray="2 6"
-                    x1="50%"
-                    x2="50%"
-                    y1="0"
-                    y2="100%"
-                  />
-                </svg>
 
-                <div className="w-full h-full relative z-10 flex items-center justify-center">
-                  <Globe
-                    ref={globeRef}
-                    locations={globeData?.locations ?? []}
+                  <div className="relative w-full h-[460px] sm:h-[560px] xl:h-[620px] my-auto flex items-center justify-center">
+                    <svg
+                      className="absolute inset-0 w-full h-full pointer-events-none opacity-20"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        className="text-secondary"
+                        cx="50%"
+                        cy="50%"
+                        fill="none"
+                        r="280"
+                        stroke="currentColor"
+                        strokeDasharray="4 8"
+                      />
+                      <circle
+                        className="text-primary"
+                        cx="50%"
+                        cy="50%"
+                        fill="none"
+                        r="340"
+                        stroke="currentColor"
+                        strokeDasharray="2 12"
+                      />
+                      <line
+                        className="text-outline"
+                        stroke="currentColor"
+                        strokeDasharray="2 6"
+                        x1="0"
+                        x2="100%"
+                        y1="50%"
+                        y2="50%"
+                      />
+                      <line
+                        className="text-outline"
+                        stroke="currentColor"
+                        strokeDasharray="2 6"
+                        x1="50%"
+                        x2="50%"
+                        y1="0"
+                        y2="100%"
+                      />
+                    </svg>
+
+                    <div className="w-full h-full relative z-10 flex items-center justify-center">
+                      <Globe
+                        ref={globeRef}
+                        locations={globeData?.locations ?? []}
+                        layers={layers}
+                        onSelectCountry={handleSelectCountry}
+                        onTelemetryChange={setGlobeReading}
+                      />
+
+                      <CountryMarkers
+                        hotspots={globeData?.hotspots ?? []}
+                        selectedCountryId={selectedCountryId}
+                        visible={layers.strategicChokepoints}
+                        onSelectCountry={handleSelectCountry}
+                      />
+                    </div>
+
+                    <div className="absolute bottom-4 left-4 z-20 flex flex-col gap-1 bg-surface-container-lowest/80 border border-tactical-border/70 p-space-xs backdrop-blur-sm tabular-nums-strict">
+                      <div className="flex items-center gap-space-xs text-outline font-label-sm text-[10px]">
+                        <span className="w-1.5 h-1.5 bg-secondary" />
+                        <span>BEARING: {String(globeReading.bearingDeg).padStart(3, '0')}° TRUE</span>
+                      </div>
+                      <div className="flex items-center gap-space-xs text-outline font-label-sm text-[10px]">
+                        <span className="w-1.5 h-1.5 bg-primary" />
+                        <span>FIELD OF VIEW: {globeReading.fovDeg.toFixed(1)}°</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <GlobeControls
                     layers={layers}
-                    onSelectCountry={handleSelectCountry}
-                    onTelemetryChange={setGlobeReading}
+                    onToggleLayer={handleToggleLayer}
+                    onZoomIn={() => globeRef.current?.zoomIn()}
+                    onZoomOut={() => globeRef.current?.zoomOut()}
+                    onRecenter={() => {
+                      setActivePreset('global');
+                      globeRef.current?.recenter();
+                    }}
                   />
+                </section>
 
-                  <CountryMarkers
-                    hotspots={globeData?.hotspots ?? []}
-                    selectedCountryId={selectedCountryId}
-                    visible={layers.strategicChokepoints}
-                    onSelectCountry={handleSelectCountry}
-                  />
-                </div>
-
-                {/* Micro Tactical Calibration Compass Overlay */}
-                <div className="absolute bottom-4 left-4 z-20 flex flex-col gap-1 bg-surface-container-lowest/80 border border-tactical-border/70 p-space-xs backdrop-blur-sm tabular-nums-strict">
-                  <div className="flex items-center gap-space-xs text-outline font-label-sm text-[10px]">
-                    <span className="w-1.5 h-1.5 bg-secondary" />
-                    <span>BEARING: {String(globeReading.bearingDeg).padStart(3, '0')}° TRUE</span>
-                  </div>
-                  <div className="flex items-center gap-space-xs text-outline font-label-sm text-[10px]">
-                    <span className="w-1.5 h-1.5 bg-primary" />
-                    <span>FIELD OF VIEW: {globeReading.fovDeg.toFixed(1)}°</span>
-                  </div>
-                </div>
+                <CountryPanel
+                  dossier={dossier}
+                  loading={dossierLoading}
+                  error={dossierError}
+                  bookmarkedIds={bookmarkedIds}
+                  showBookmarksOnly={showBookmarksOnly}
+                  onToggleBookmark={handleToggleBookmark}
+                  onRetry={loadDossier}
+                />
               </div>
 
-              <GlobeControls
-                layers={layers}
-                onToggleLayer={handleToggleLayer}
-                onZoomIn={() => globeRef.current?.zoomIn()}
-                onZoomOut={() => globeRef.current?.zoomOut()}
-                onRecenter={() => {
-                  setActivePreset('global');
-                  globeRef.current?.recenter();
-                }}
+              <Timeline
+                positionPercent={timelinePosition}
+                onPositionChange={setTimelinePosition}
+                markers={timelineData?.markers ?? []}
+                events={timelineData?.events ?? []}
+                activeMarkerId={timelineData?.activeMarkerId ?? null}
+                audioEnabled={audioEnabled}
+                onToggleAudio={() => setAudioEnabled((prev) => !prev)}
+                projection={projection}
+                onToggleProjection={() =>
+                  setProjection((prev) => (prev === 'WGS-84' ? 'MERCATOR' : 'WGS-84'))
+                }
+                onExportBrief={handleExportBrief}
+                onSelectMarker={handleSelectTimelineMarker}
+                onSelectFeedEvent={handleSelectFeedEvent}
               />
-            </section>
-
-            <CountryPanel
-              dossier={dossier}
-              loading={dossierLoading}
-              error={dossierError}
-              bookmarkedIds={bookmarkedIds}
-              showBookmarksOnly={showBookmarksOnly}
-              onToggleBookmark={handleToggleBookmark}
-              onRetry={loadDossier}
-            />
-          </div>
-
-          <Timeline
-            positionPercent={timelinePosition}
-            onPositionChange={setTimelinePosition}
-            markers={timelineData?.markers ?? []}
-            events={timelineData?.events ?? []}
-            activeMarkerId={timelineData?.activeMarkerId ?? null}
-            audioEnabled={audioEnabled}
-            onToggleAudio={() => setAudioEnabled((prev) => !prev)}
-            projection={projection}
-            onToggleProjection={() =>
-              setProjection((prev) => (prev === 'WGS-84' ? 'MERCATOR' : 'WGS-84'))
-            }
-            onExportBrief={handleExportBrief}
-            onSelectMarker={handleSelectTimelineMarker}
-            onSelectFeedEvent={handleSelectFeedEvent}
-          />
+            </>
+          )}
         </div>
       </main>
 

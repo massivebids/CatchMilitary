@@ -12,7 +12,7 @@ export function createApp() {
   app.use(
     cors({
       origin: env.corsOrigin,
-      methods: ['GET', 'POST', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
       allowedHeaders: ['Content-Type'],
     })
   );

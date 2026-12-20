@@ -132,6 +132,36 @@ export interface HotspotOverlay {
   pulse?: boolean;
 }
 
+export type StrategicLocationType =
+  | 'naval_port'
+  | 'airfield'
+  | 'shipyard'
+  | 'military_base'
+  | 'industrial_facility'
+  | 'chokepoint'
+  | 'other';
+
+export type LocationVerificationStatus =
+  | 'unverified'
+  | 'reported'
+  | 'verified';
+
+export interface StrategicLocation {
+  id: string;
+  entityId: string | null;
+  name: string;
+  locationType: StrategicLocationType;
+  latitude: number;
+  longitude: number;
+  description: string | null;
+  sector: string | null;
+  sourceId: number | null;
+  sourceUrl: string | null;
+  sourceName: string | null;
+  verificationStatus: LocationVerificationStatus;
+  isDemoData: true;
+}
+
 export interface ChokepointItem {
   id: string;
   countryId: string;
@@ -210,5 +240,55 @@ export interface ApiErrorResponse {
     code: string;
     message: string;
     details?: string[];
+  };
+}
+
+export interface Article {
+  id: number;
+  title: string;
+  summary: string | null;
+  content: string | null;
+  url: string;
+  imageUrl: string | null;
+  author: string | null;
+  publisherName: string | null;
+  origin: 'india' | 'international' | 'uncertain' | null;
+  classificationStatus:
+    | 'automatic'
+    | 'review'
+    | 'unclassified'
+    | 'rejected'
+    | null;
+  publicationStatus: 'published' | 'pending' | 'unpublished';
+  sourceId: number | null;
+  sourceName: string | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  publishedAt: string | null;
+  createdAt: string | null;
+}
+
+
+export interface ArticleCategory {
+  id: number;
+  name: string;
+  articleCount: number;
+}
+
+export interface ArticleSource {
+  id: number;
+  name: string;
+  feedUrl: string | null;
+  websiteUrl: string | null;
+  articleCount: number;
+}
+
+export interface PaginatedArticles {
+  items: Article[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
   };
 }
