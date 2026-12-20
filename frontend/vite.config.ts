@@ -10,6 +10,35 @@ export default defineConfig({
       '@shared': path.resolve(__dirname, '../shared'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) {
+            return 'three-vendor';
+          }
+
+          if (
+            id.includes('node_modules/topojson-client') ||
+            id.includes('node_modules/world-atlas')
+          ) {
+            return 'geo-vendor';
+          }
+
+          if (
+            id.includes('node_modules/react') ||
+            id.includes('node_modules/react-dom')
+          ) {
+            return 'react-vendor';
+          }
+
+          if (id.includes('node_modules/lucide-react')) {
+            return 'icons-vendor';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     fs: {
